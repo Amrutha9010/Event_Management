@@ -1,10 +1,8 @@
 USE ems_db;
 
 -- Sample users.
--- Admin password: Admin@123
 -- User password: User@123
 INSERT INTO users (name, email, password, role) VALUES
-('EMS Admin', 'admin@ems.com', '$2a$10$Oa6wUnVrCmFTI7ch/16aROJrLhwPKCMteLc1eYqe39NOdyArUGtWu', 'ADMIN'),
 ('John User', 'user@ems.com', '$2a$10$ut3yz1xcyMShKBBX8Bpui.Vv00WDgAi.KFx7.QKksMff7bDgtmhJq', 'USER');
 
 INSERT INTO events (
@@ -32,5 +30,5 @@ INSERT INTO bookings (
     user_id, event_id, booking_date, status, final_price,
     payment_method, payment_status, ticket_code, checked_in
 ) VALUES
-(2, 1, '2026-05-01 14:10:00', 'BOOKED', 1499.00, 'NONE', 'NOT_REQUIRED', 'EMS-SAMPLE1', b'0'),
-(2, 3, '2026-05-03 11:35:00', 'CANCELLED', 1999.00, 'NONE', 'NOT_REQUIRED', 'EMS-SAMPLE2', b'0');
+(1, 1, '2026-05-01 14:10:00', 'BOOKED', 1499.00, 'NONE', 'NOT_REQUIRED', 'EMS-SAMPLE1', b'0'),
+(1, 3, '2026-05-03 11:35:00', 'CANCELLED', 1999.00, 'NONE', 'NOT_REQUIRED', 'EMS-SAMPLE2', b'0');

@@ -1,16 +1,15 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-function ProtectedRoute({ children, requireAdmin = false }) {
+function ProtectedRoute({ children, role = "USER" }) {
   const { isAuthenticated, isAdmin } = useAuth();
 
   if (!isAuthenticated) {
-    return <Navigate to={requireAdmin ? "/admin/login" : "/login"} replace />;
+    return <Navigate to={role === "ADMIN" ? "/admin/login" : "/user/login"} replace />;
   }
 
-  if (requireAdmin && !isAdmin) {
-    return <Navigate to="/" replace />;
-  }
+  if (role === "USER" && isAdmin) return <Navigate to="/admin/home" replace />;
+  if (role === "ADMIN" && !isAdmin) return <Navigate to="/user/login" replace />;
 
   return children;
 }

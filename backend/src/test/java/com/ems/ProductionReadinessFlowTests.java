@@ -23,6 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -61,6 +62,9 @@ class ProductionReadinessFlowTests {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @BeforeEach
     void cleanDatabase() {
         reviewRepository.deleteAll();
@@ -68,6 +72,47 @@ class ProductionReadinessFlowTests {
         bookingRepository.deleteAll();
         eventRepository.deleteAll();
         userRepository.deleteAll();
+        jdbcTemplate.update("UPDATE eventora_setup_state SET completed = FALSE, completed_at = NULL WHERE setup_key = 'INITIAL_ADMIN'");
+    }
+
+    @Test
+    void adminRegistrationIsAvailableOnceAndCreatesAdminRole() throws Exception {
+        mockMvc.perform(get("/api/auth/admin/setup-status"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.available").value(true));
+
+        String response = mockMvc.perform(post("/api/auth/admin/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "First Admin",
+                                "email", "first-admin@example.com",
+                                "password", "Password@123"
+                        ))))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(objectMapper.readTree(response).path("role").asText()).isEqualTo("ADMIN");
+
+        mockMvc.perform(post("/api/auth/admin/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "Second Admin",
+                                "email", "second-admin@example.com",
+                                "password", "Password@123"
+                        ))))
+                .andExpect(status().isBadRequest());
+        assertThat(userRepository.countByRole(Role.ADMIN)).isEqualTo(1);
+    }
+
+    @Test
+    void adminLoginRejectsUserRoleOnBackend() throws Exception {
+        registerAndLogin("attendee-admin-check@example.com");
+        mockMvc.perform(post("/api/auth/admin/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "email", "attendee-admin-check@example.com",
+                                "password", "Password@123"
+                        ))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -139,6 +184,9 @@ class ProductionReadinessFlowTests {
     @Test
     void upiPaymentMustBeSubmittedAndVerifiedBeforeBookingConfirmation() throws Exception {
         Event event = saveEvent("UPI Payment Test", 4);
+        event.setOrganizerUpiId("testmerchant@upi");
+        event.setOrganizerPayeeName("Eventora Test");
+        eventRepository.save(event);
         String userToken = registerAndLogin("upi-user@example.com");
         String adminToken = createAdminAndLogin("upi-admin@example.com");
 
@@ -280,7 +328,7 @@ class ProductionReadinessFlowTests {
     private String createAdminAndLogin(String email) throws Exception {
         saveUser(email, Role.ADMIN);
 
-        String response = mockMvc.perform(post("/api/auth/login")
+        String response = mockMvc.perform(post("/api/auth/admin/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "email", email,

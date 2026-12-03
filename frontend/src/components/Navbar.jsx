@@ -12,7 +12,7 @@ function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogout = () => {
-    const nextPath = isAdmin ? "/admin/login" : "/login";
+    const nextPath = isAdmin ? "/admin/login" : "/user/login";
     logout();
     setMenuOpen(false);
     navigate(nextPath);
@@ -23,7 +23,7 @@ function Navbar() {
   return (
     <header className="navbar-wrap">
       <nav className="navbar">
-        <Link className="brand" to="/">
+        <Link className="brand" to={isAdmin ? "/admin/home" : "/"}>
           <span className="brand-mark" aria-hidden="true">
             <span className="brand-dot" />
           </span>
@@ -43,11 +43,22 @@ function Navbar() {
         </button>
 
         <div className={`nav-links ${menuOpen ? "open" : ""}`}>
-          <NavLink to="/" onClick={closeMenu}>Home</NavLink>
-          <NavLink to="/events" onClick={closeMenu}>Explore Events</NavLink>
-          {!isAdmin && isAuthenticated && <NavLink to="/cart" onClick={closeMenu}>Cart ({count})</NavLink>}
-          {isAuthenticated && !isAdmin && <NavLink to="/dashboard" onClick={closeMenu}>My Bookings</NavLink>}
-          {isAdmin && <NavLink to="/admin" onClick={closeMenu}>Admin</NavLink>}
+          {isAdmin ? (
+            <>
+              <NavLink to="/admin/home" end onClick={closeMenu}>Dashboard</NavLink>
+              <NavLink to="/admin/events/manage" onClick={closeMenu}>Events</NavLink>
+              <NavLink to="/admin/bookings" onClick={closeMenu}>Bookings</NavLink>
+              <NavLink to="/admin/payments" onClick={closeMenu}>Payments</NavLink>
+              <Link to="/admin/bookings#booked-details" onClick={closeMenu}>Check-in</Link>
+            </>
+          ) : (
+            <>
+              <NavLink to="/discover" end onClick={closeMenu}>Home</NavLink>
+              <NavLink to="/events" onClick={closeMenu}>Events</NavLink>
+              {isAuthenticated && <NavLink to="/cart" onClick={closeMenu}>Cart ({count})</NavLink>}
+              {isAuthenticated && <NavLink to="/dashboard" onClick={closeMenu}>My Bookings</NavLink>}
+            </>
+          )}
         </div>
 
         <div className={`nav-actions ${menuOpen ? "open" : ""}`}>
@@ -70,13 +81,13 @@ function Navbar() {
             </>
           ) : (
             <>
-              <Link className="btn ghost" to="/login" onClick={closeMenu}>
+              <Link className="btn ghost" to="/user/login" onClick={closeMenu}>
                 User Login
               </Link>
               <Link className="btn ghost" to="/admin/login" onClick={closeMenu}>
                 Admin
               </Link>
-              <Link className="btn primary" to="/register" onClick={closeMenu}>
+              <Link className="btn primary" to="/user/register" onClick={closeMenu}>
                 Join Now
               </Link>
             </>

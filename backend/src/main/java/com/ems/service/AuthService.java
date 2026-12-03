@@ -6,5 +6,8 @@ import com.ems.dto.auth.RegisterRequest;
 
 public interface AuthService {
     AuthResponse register(RegisterRequest request);
+    AuthResponse registerAdmin(RegisterRequest request);
+    boolean isAdminSetupAvailable();
     AuthResponse login(LoginRequest request);
+    AuthResponse loginAdmin(LoginRequest request);
 }

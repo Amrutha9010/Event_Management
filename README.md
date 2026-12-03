@@ -1,230 +1,184 @@
-# Event Management System (EMS)
+# Eventora Event Management
 
-A full-stack Event Management System built with React, Spring Boot, JWT security, and MySQL. Users can browse events, save favorites, book tickets, and track booking status. Admins can manage events, approve bookings, check in attendees, and view analytics.
+Eventora is a full-stack event discovery, booking, and event administration application. Attendees can find events, reserve seats, submit UPI payment proof, and manage their bookings. An event conductor with the `ADMIN` role can manage events, bookings, check-ins, customers, and payment verification.
 
-![EventHub Home](docs/images/eventhub-dashboard.png)
+![Eventora event discovery page](docs/images/eventhub-home.png)
 
-## Tech Stack
+## Technology
 
-| Layer | Technology |
+| Area | Technology |
 | --- | --- |
-| Frontend | React, React Router, Axios, React Toastify, Vite, CSS |
-| Backend | Spring Boot, Spring Security, JWT, Spring Data JPA |
-| Database | MySQL |
-| Build Tools | Maven, npm |
+| Frontend | React 18, React Router, Axios, React Toastify, Recharts, Vite 5 |
+| Backend | Java 17, Spring Boot 3.5, Spring Security, Spring Data JPA, JWT |
+| Database | MySQL (H2 is used by backend tests) |
+| Build | npm and Maven |
 
 ## Features
 
-### User
+### Attendees (`USER`)
 
-- Register and login with JWT authentication.
-- Browse all events with dropdown filters for event name, category, city, date range, and price range.
-- View event details with venue, city, organizer information, seats, map link, ratings, and reviews.
-- Save events to favorites.
-- Add events to cart and confirm bookings.
-- Apply coupons such as `WELCOME10` and `STUDENT20`.
-- View booking status, ticket code, and QR payload from the dashboard.
-- Add event reviews and ratings.
+- Public user registration and email/password login.
+- Browse and search events by category, text, city, date, and price; view event details, availability, ratings, and reviews.
+- Save favorite events, use coupons, and book one or more events with seat quantities.
+- View booking status and ticket information in the user dashboard; eligible attendees can submit ratings and reviews.
+- Pay by UPI: view payment instructions and QR code, then upload a transaction reference and JPG, PNG, or WEBP proof image for review.
 
-### Admin
+### Event conductors (`ADMIN`)
 
-- Admin dashboard with users, bookings, revenue, and popular categories.
-- Add, update, and delete events.
-- Upload event image through a file picker or provide an image URL.
-- Manage event capacity, city, venue, address, organizer details, and price.
-- Accept pending bookings.
-- Check in accepted bookings.
-- View booking analytics and total revenue.
+- A separate admin login and a one-time initial admin account setup.
+- Create, edit, and delete events; configure event details, capacity, images, and event-specific UPI payment information.
+- Review bookings, verify or reject submitted UPI proofs, update booking status, and check attendees in.
+- View customers and event and booking analytics.
 
-![EventHub Dashboard](docs/images/eventhub-home.png)
+There are exactly two account roles: `USER` and `ADMIN`. Public user registration cannot assign the admin role. The backend enforces role restrictions as well as the frontend route guards.
 
-## Seeded Events
+![Eventora management dashboard](docs/images/eventhub-dashboard.png)
 
-The backend auto-seeds 16 sample events across different cities, including Bengaluru, Mumbai, Goa, Jaipur, Delhi, Pune, Hyderabad, Chennai, Kolkata, Ahmedabad, Lucknow, Noida, Bhopal, Chandigarh, Kochi, and Indore.
+## Application routes
 
-## Folder Structure
+| Path | Purpose |
+| --- | --- |
+| `/` | Authentication landing page |
+| `/user/register`, `/user/login` | User account creation and login |
+| `/admin/register`, `/admin/login` | One-time initial admin setup and admin login |
+| `/discover`, `/events`, `/events/:id` | Event discovery and event details |
+| `/dashboard`, `/cart`, `/payment/:bookingId` | User bookings, cart, and payment (login required) |
+| `/admin/home` | Admin dashboard |
+| `/admin/events/add`, `/admin/events/manage`, `/admin/events/:id/edit` | Admin event management |
+| `/admin/bookings`, `/admin/payments`, `/admin/customers` | Admin booking, payment, and customer tools |
+| `/privacy`, `/terms`, `/company` | Informational pages |
+
+## API overview
+
+All endpoints are rooted at `/api`. Protected endpoints require the JWT returned by login/registration, sent as `Authorization: Bearer <token>`.
+
+| Area | Endpoints |
+| --- | --- |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/admin/login`, `GET /auth/admin/setup-status`, `POST /auth/admin/register` (available only for the first admin) |
+| Events | `GET /events` (supports `category`, `search`, `city`, `from`, `to`, `minPrice`, `maxPrice`), `GET /events/{id}`, `POST /events`, `PUT /events/{id}`, `DELETE /events/{id}` |
+| Reviews | `GET /events/{eventId}/reviews`, `POST /events/{eventId}/reviews` |
+| Favorites | `GET /favorites`, `POST /favorites/{eventId}`, `DELETE /favorites/{eventId}` |
+| Bookings | `POST /bookings`, `POST /bookings/batch`, `GET /bookings/my`, `GET /bookings/user/{userId}` (owner or admin) |
+| Payments | `GET /payments/{bookingId}/instructions`, `POST /payments/{bookingId}/submit` (multipart form with `transactionId` and `screenshot`) |
+| Admin | `GET /admin/users`, `DELETE /admin/users/{userId}`, `GET /admin/bookings`, `GET /admin/analytics`, `PUT /admin/bookings/{bookingId}/status`, `PUT /admin/bookings/{bookingId}/check-in`, `GET /admin/payments/pending`, `PUT /admin/payments/{bookingId}/review`, `GET /admin/payments/{bookingId}/proof` |
+
+Event reads are public. Event writes and `/admin` endpoints require an admin; booking, favorite, review, and payment operations require authentication, with ownership enforced for attendee data and payment proof.
+
+## Project layout
 
 ```text
-event-management-system/
-├── backend/
-│   ├── pom.xml
-│   └── src/
-│       ├── main/java/com/ems/
-│       │   ├── config/
-│       │   ├── controller/
-│       │   ├── dto/
-│       │   ├── entity/
-│       │   ├── exception/
-│       │   ├── repository/
-│       │   ├── security/
-│       │   ├── service/
-│       │   └── EmsApplication.java
-│       └── main/resources/application.properties
-├── frontend/
-│   ├── package.json
-│   ├── index.html
-│   └── src/
-│       ├── api/
-│       ├── components/
-│       ├── context/
-│       ├── pages/
-│       ├── routes/
-│       ├── styles/
-│       └── utils/
-├── database/
-│   ├── ems_schema.sql
-│   └── sample_data.sql
-├── docs/images/
-└── README.md
+backend/                 Spring Boot application, API, security, services, and tests
+database/                MySQL schema, sample SQL, and SQL migration files
+frontend/                React and Vite application
+scripts/start-dev.ps1    Windows helper to start the dev backend and frontend
+docs/images/             README screenshots
+PHASE1_IMPLEMENTATION.md Earlier implementation notes
+PHASE2_IMPLEMENTATION.md Earlier implementation notes
 ```
 
-## API Overview
+## Run locally
 
-### Auth
+### Requirements
 
-- `POST /api/auth/register`
-- `POST /api/auth/login`
+- Java 17 and Maven
+- Node.js and npm
+- MySQL
 
-### Events
+### 1. Create the database
 
-- `GET /api/events`
-- `GET /api/events/{id}`
-- `POST /api/events` - Admin/Organizer
-- `PUT /api/events/{id}` - Admin/Organizer
-- `DELETE /api/events/{id}` - Admin/Organizer
-- `GET /api/events/{eventId}/reviews`
-- `POST /api/events/{eventId}/reviews`
-
-### Favorites
-
-- `GET /api/favorites`
-- `POST /api/favorites/{eventId}`
-- `DELETE /api/favorites/{eventId}`
-
-### Bookings
-
-- `POST /api/bookings`
-- `GET /api/bookings/my`
-- `GET /api/bookings/user/{userId}`
-
-### Admin
-
-- `GET /api/admin/users`
-- `GET /api/admin/bookings`
-- `GET /api/admin/analytics`
-- `PUT /api/admin/bookings/{bookingId}/status`
-- `PUT /api/admin/bookings/{bookingId}/check-in`
-
-## Local Setup
-
-### 1. MySQL
-
-Create the MySQL database once (Spring Boot cannot connect until the database exists):
+Create the empty database before starting the backend:
 
 ```sql
 CREATE DATABASE ems_db;
 ```
 
-When you start the backend with the `dev` profile from the documented project commands, Spring Boot loads `database/ems_schema.sql` before Hibernate updates the remaining application tables. The dev profile also creates demo users, coupons, and events. You do not need to run `database/sample_data.sql`; it is a one-time manual import and includes fixed sample booking IDs.
+The `dev` profile loads `database/ems_schema.sql` and Hibernate updates the schema. SQL files under `database/migrations` are provided for reference/manual migration; the application does not automatically run them through a migration framework. `database/sample_data.sql` is an optional manual import and is not needed for the normal development seed.
 
-### 2. Backend
+### 2. Start the backend
 
-```bash
+```powershell
 cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
-Default backend URL:
+The API listens at `http://localhost:8081` by default. The development profile seeds a demo user, 16 sample events, and the `WELCOME10` and `STUDENT20` coupons. It does not create an admin account.
 
-```text
-http://localhost:8081
-```
+### 3. Start the frontend
 
-### 3. Frontend
+In another terminal:
 
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Default frontend URL:
+Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:8081` by default.
 
-```text
-http://localhost:5173
-```
+### 4. Create the first admin
 
-### One-command local start on Windows
+Open `http://localhost:5173/admin/login` and choose the create-account link while initial setup is available. The corresponding page is `/admin/register`. The backend uses a persistent database setup marker and a database lock so only one initial admin can be registered. After an admin exists, setup closes permanently, including if that admin is later deleted. There is no invitation code or setup secret.
 
-From the project root:
+### Windows one-command start
+
+From the project root, after creating the database and installing frontend dependencies:
 
 ```powershell
 .\scripts\start-dev.ps1
 ```
 
-This starts the backend with the `dev` profile before the Vite frontend, preventing proxy errors such as `ECONNREFUSED` for `/api/events`.
+The script starts the backend with the `dev` profile, waits for its events API, then starts Vite. You can override ports with `-BackendPort` and `-FrontendPort`.
 
-## Local Environment Variables
+## Configuration
 
-### Backend
+The `dev` profile reads these environment-variable overrides. Defaults are intended for local development. Set database credentials and a strong JWT secret in your shell before launching Maven if your local MySQL credentials differ:
 
-The production profile requires explicit database, JWT, and CORS environment variables. For local development, run with the `dev` profile to use the demo defaults and seed data:
-
-```env
-PORT=8081
-DATABASE_URL=jdbc:mysql://localhost:3306/ems_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-DATABASE_USERNAME=root
-DATABASE_PASSWORD=root123
-JWT_SECRET=replace-with-a-long-random-secret
-JWT_EXPIRATION_MS=86400000
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
-EMAIL_NOTIFICATIONS_ENABLED=false
-EMAIL_FROM=no-reply@eventhub.local
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_USERNAME=your-smtp-user
-SMTP_PASSWORD=your-smtp-password
-SMTP_AUTH=true
-SMTP_STARTTLS_ENABLE=true
+```powershell
+$env:DATABASE_URL = "jdbc:mysql://localhost:3306/ems_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+$env:DATABASE_USERNAME = "root"
+$env:DATABASE_PASSWORD = "<your-local-mysql-password>"
+$env:JWT_SECRET = "<a-long-random-secret-of-at-least-32-characters>"
+$env:CORS_ALLOWED_ORIGINS = "http://localhost:5173"
 ```
 
-Do not run production with the `dev` profile. The `dev` profile seeds demo credentials and sample events for local testing only.
-Set `EMAIL_NOTIFICATIONS_ENABLED=true` only when valid SMTP credentials are configured.
+Other supported backend variables:
 
-### Frontend
+| Variable | Purpose |
+| --- | --- |
+| `SPRING_JPA_HIBERNATE_DDL_AUTO` | Hibernate schema behavior (defaults to `update` in dev) |
+| `EVENTORA_UPI_ID`, `EVENTORA_UPI_PAYEE_NAME` | Default merchant UPI details; events can also store their own payment details |
+| `PAYMENT_PROOF_STORAGE_DIR` | Directory for uploaded payment proof (default `./uploads/payment-proofs`) |
+| `EMAIL_NOTIFICATIONS_ENABLED` | Enable booking/payment email notifications (default `false`) |
+| `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Sender and SMTP configuration when email is enabled |
 
-Create `frontend/.env` only if your local backend is not running on the default URL:
+For a non-default frontend API, set `VITE_API_BASE_URL` (full API URL, such as `http://localhost:8081/api`) and/or `VITE_API_PROXY_TARGET` (backend origin, such as `http://localhost:8081`) in `frontend/.env`. The defaults work with the local setup above.
 
-```env
-VITE_API_BASE_URL=http://localhost:8081/api
-VITE_API_PROXY_TARGET=http://localhost:8081
-```
+Do not use the `dev` profile for a public deployment: it seeds demo data. For a deployment, set Spring's standard environment overrides such as `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_JWT_SECRET`, and `APP_CORS_ALLOWED_ORIGINS`, plus payment and email settings. Use a strong private JWT key and the exact frontend origin(s) in CORS configuration. This repository does not define a separate production profile.
 
-## Sample Credentials
+## Development seed account
 
-Auto-seeded accounts:
+The dev profile creates this attendee account:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Admin | `admin@ems.com` | `Admin@123` |
-| User | `user@ems.com` | `User@123` |
+| `USER` | `user@ems.com` | `User@123` |
 
-If you use `database/sample_data.sql`, both sample passwords may be `password`.
+The seeder refreshes its named sample events and coupons at startup. The seeded event dates are fixed in `DataSeeder.java`, so adjust them if you need upcoming events for a later demo.
 
-## Build and Test
+## Build and test
 
-Backend:
-
-```bash
-cd backend
-mvn test
-```
-
-Frontend:
+Build the frontend:
 
 ```bash
 cd frontend
 npm run build
+```
+
+Run backend tests:
+
+```bash
+cd backend
+mvn test
 ```
 
 ## License

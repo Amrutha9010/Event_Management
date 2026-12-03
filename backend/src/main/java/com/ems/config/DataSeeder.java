@@ -28,8 +28,7 @@ public class DataSeeder {
         return args -> {
             repairBookingDefaults(jdbcTemplate);
 
-            upsertDemoUser(userRepository, passwordEncoder, "EMS Admin", "admin@ems.com", "Admin@123", Role.ADMIN);
-            upsertDemoUser(userRepository, passwordEncoder, "John User", "user@ems.com", "User@123", Role.USER);
+            upsertDemoUser(userRepository, passwordEncoder, "John User", "user@ems.com", "User@123");
 
             syncSeedEvents(eventRepository);
 
@@ -43,14 +42,13 @@ public class DataSeeder {
             PasswordEncoder passwordEncoder,
             String name,
             String email,
-            String rawPassword,
-            Role role
+            String rawPassword
     ) {
         User user = userRepository.findByEmail(email)
                 .orElseGet(User::new);
         user.setName(name);
         user.setEmail(email);
-        user.setRole(role);
+        user.setRole(Role.USER);
         if (user.getPassword() == null || !passwordEncoder.matches(rawPassword, user.getPassword())) {
             user.setPassword(passwordEncoder.encode(rawPassword));
         }
